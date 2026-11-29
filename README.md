@@ -2,6 +2,16 @@
 
 A Java application that connects to Google Calendar and finds the earliest available uninterrupted time slot based on user-defined scheduling preferences
 
+## The Problem
+
+Finding an open, uninterrupted block of time in a packed schedule usually requires manually scanning across classes, meetings, and recurring events while accounting for wake-up and bedtime boundaries. Calendar Gap Finder automates that search directly from the terminal so you can immediately see when you have enough contiguous free time for deep work, studying, or errands.
+
+## How It Works
+
+On first launch, `Main.java` prompts you for your wake-up time, bedtime, timezone, and read-only Google Calendar `.ics` feed URL, saving those settings locally to `preferences.json` via Gson so you do not have to re-enter them on future runs. Each time you search for availability, `IcsCalendarClient` fetches your live `.ics` feed over HTTPS, parses events (including recurring weekly events) with `ical4j`, and passes them to `AvailabilityFinder.java`. Depending on your chosen mode, `AvailabilityFinder` calculates either the earliest available slot or every open time window across the next 14 days that fits your requested duration.
+
+![System Flowchart](flowchart.png)
+
 ## Tech Stack
 
 - **Language:** Java 21
@@ -36,6 +46,19 @@ cd calendar-gap-finder
 mvn clean compile exec:java -Dexec.mainClass="Main"
 ```
 Follow the instructions in terminal.
+
+## Roadmap
+
+- [ ] Set up Maven project structure, dependencies (`ical4j`, `Gson`), and `.gitignore`
+- [ ] Fetch live Google Calendar `.ics` feed via `HttpClient` and parse events
+- [ ] Create `CalendarEvent` and `TimeSlot` domain classes using `java.time`
+- [ ] Implement user scheduling preferences (wake-up time, bedtime, timezone, duration)
+- [ ] Build the earliest-availability algorithm in `AvailabilityFinder`
+- [ ] Verify algorithm against overlapping events, consecutive events, all-day events, and full schedules
+- [ ] Build interactive CLI prompts and formatted terminal output
+- [ ] Persist and load user settings and `.ics` URL via `preferences.json`
+- [ ] Add input validation, network error handling, and past-time boundary checks
+- [ ] **Schedule Feature:** Display all open time windows across a 14-day range
 
 ## Demo
 
