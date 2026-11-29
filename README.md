@@ -50,14 +50,14 @@ Follow the instructions in terminal.
 ## Roadmap
 
 - [x] Set up Maven project structure, dependencies (`ical4j`, `Gson`), and `.gitignore`
-- [ ] Fetch live Google Calendar `.ics` feed via `HttpClient` and parse events
-- [ ] Create `CalendarEvent` and `TimeSlot` domain classes using `java.time`
+- [x] Fetch live Google Calendar `.ics` feed via `HttpClient` and parse events
+- [x] Create `CalendarEvent` and `TimeSlot` domain classes using `java.time`
 - [ ] Implement user scheduling preferences (wake-up time, bedtime, timezone, duration)
-- [ ] Build the earliest-availability algorithm in `AvailabilityFinder`
-- [ ] Verify algorithm against overlapping events, consecutive events, all-day events, and full schedules
-- [ ] Build interactive CLI prompts and formatted terminal output
+- [x] Build the earliest-availability algorithm in `AvailabilityFinder`
+- [x] Verify algorithm against overlapping events, consecutive events, all-day events, and full schedules
+- [x] Build interactive CLI prompts and formatted terminal output
 - [ ] Persist and load user settings and `.ics` URL via `preferences.json`
-- [ ] Add input validation, network error handling, and past-time boundary checks
+- [x] Add input validation, network error handling, and past-time boundary checks
 - [ ] **Schedule Feature:** Display all open time windows across a 14-day range
 
 ## Demo
