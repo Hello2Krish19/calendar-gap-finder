@@ -1,0 +1,67 @@
+import java.time.Duration;
+import java.time.LocalDate;
+import java.time.LocalTime;
+import java.time.ZoneId;
+import java.time.ZonedDateTime;
+import java.util.ArrayList;
+import java.util.List;
+
+public class AvailabilityFinder {
+
+    /**
+     * Sweeps a cursor across one day's [wakeUp, bedtime] window to find all gaps >= required duration.
+     */
+    private List<TimeSlot> findOpenSlotsForDay(
+            List<CalendarEvent> sortedEvents,
+            LocalDate date,
+            LocalTime wakeUp,
+            LocalTime bedtime,
+            ZoneId zone,
+            ZonedDateTime now,
+            Duration required) {
+
+        ZonedDateTime windowStart = ZonedDateTime.of(date, wakeUp, zone);
+        // If bedtime is after midnight (e.g., 01:00), roll windowEnd onto the next calendar date
+        ZonedDateTime windowEnd = bedtime.isAfter(wakeUp)
+                ? ZonedDateTime.of(date, bedtime, zone)
+                : ZonedDateTime.of(date.plusDays(1), bedtime, zone);
+
+        // Clamp today's start to now so we never recommend a slot in the past
+        ZonedDateTime cursor = now.isAfter(windowStart) ? now : windowStart;
+        if (!cursor.isBefore(windowEnd)) {
+            return List.of();
+        }
+
+        List<TimeSlot> freeSlots = new ArrayList<>();
+
+        for (CalendarEvent event : sortedEvents) {
+            if (!event.getEnd().isAfter(cursor)) {
+                continue;
+            }
+            if (!event.getStart().isBefore(windowEnd)) {
+                break;
+            }
+
+            if (event.getStart().isAfter(cursor)) {
+                Duration gap = Duration.between(cursor, event.getStart());
+                if (gap.compareTo(required) >= 0) {
+                    freeSlots.add(new TimeSlot(cursor, event.getStart()));
+                }
+            }
+
+            // Advance cursor to the end of the event (handles overlapping and nested events)
+            if (event.getEnd().isAfter(cursor)) {
+                cursor = event.getEnd();
+            }
+        }
+
+        if (cursor.isBefore(windowEnd)) {
+            Duration trailingGap = Duration.between(cursor, windowEnd);
+            if (trailingGap.compareTo(required) >= 0) {
+                freeSlots.add(new TimeSlot(cursor, windowEnd));
+            }
+        }
+
+        return freeSlots;
+    }
+}
