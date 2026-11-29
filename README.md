@@ -49,7 +49,7 @@ Follow the instructions in terminal.
 
 ## Roadmap
 
-- [ ] Set up Maven project structure, dependencies (`ical4j`, `Gson`), and `.gitignore`
+- [x] Set up Maven project structure, dependencies (`ical4j`, `Gson`), and `.gitignore`
 - [ ] Fetch live Google Calendar `.ics` feed via `HttpClient` and parse events
 - [ ] Create `CalendarEvent` and `TimeSlot` domain classes using `java.time`
 - [ ] Implement user scheduling preferences (wake-up time, bedtime, timezone, duration)
