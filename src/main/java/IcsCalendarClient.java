@@ -1,16 +1,36 @@
+import net.fortuna.ical4j.data.CalendarBuilder;
+import net.fortuna.ical4j.data.ParserException;
+import net.fortuna.ical4j.model.Calendar;
+import net.fortuna.ical4j.model.Component;
+import net.fortuna.ical4j.model.DateTime;
+import net.fortuna.ical4j.model.Period;
+import net.fortuna.ical4j.model.PeriodList;
+import net.fortuna.ical4j.model.component.VEvent;
+
 import java.io.IOException;
+import java.io.StringReader;
+
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
+
 import java.time.Duration;
+import java.time.LocalDate;
+import java.time.ZoneId;
+import java.time.ZonedDateTime;
+import java.time.format.DateTimeFormatter;
+
+
+import java.util.ArrayList;
+import java.util.Date;
+import java.util.List;
 
 public class IcsCalendarClient {
 
     private final HttpClient httpClient;
 
     public IcsCalendarClient() {
-        // Follow redirects automatically because Google routes the .ics URL
         this.httpClient = HttpClient.newBuilder()
                 .followRedirects(HttpClient.Redirect.NORMAL)
                 .connectTimeout(Duration.ofSeconds(10))
@@ -29,5 +49,53 @@ public class IcsCalendarClient {
             throw new IOException("Calendar server returned HTTP status " + response.statusCode());
         }
         return response.body();
+    }
+
+    //Returns a list of all events in the user's calendar as CalendarEvent objects
+    public List<CalendarEvent> fetchEvents(String icsUrl, ZonedDateTime windowStart, ZonedDateTime windowEnd, ZoneId userZone)
+            throws IOException, ParserException, InterruptedException {
+        String rawIcs = fetchRawIcs(icsUrl);
+        return parseEvents(rawIcs, windowStart, windowEnd, userZone);
+    }
+
+    //Parses the user's calendar into a list of CalendarEvent objects
+    public List<CalendarEvent> parseEvents(String rawIcs, ZonedDateTime windowStart, ZonedDateTime windowEnd, ZoneId userZone)
+            throws IOException, ParserException {
+        // Google Calendar .ics feeds include non-standard metadata properties; relaxed parsing prevents false errors
+        System.setProperty("ical4j.parsing.relaxed", "true");
+
+        CalendarBuilder builder = new CalendarBuilder();
+        Calendar calendar = builder.build(new StringReader(rawIcs));
+
+        Period searchWindow = new Period(
+                new DateTime(Date.from(windowStart.toInstant())),
+                new DateTime(Date.from(windowEnd.toInstant()))
+        );
+
+        List<CalendarEvent> events = new ArrayList<>();
+        for (VEvent event : calendar.getComponents(Component.VEVENT)) {
+            if (event.getStartDate() == null) {
+                continue;
+            }
+            // All-day events lack a time-of-day component; anchor them to midnight in the user's timezone
+            boolean isAllDay = !(event.getStartDate().getDate() instanceof DateTime);
+
+            PeriodList occurrences = event.calculateRecurrenceSet(searchWindow);
+            for (Period period : occurrences) {
+                ZonedDateTime start;
+                ZonedDateTime end;
+                if (isAllDay) {
+                    LocalDate startDate = LocalDate.parse(period.getStart().toString(), DateTimeFormatter.BASIC_ISO_DATE);
+                    LocalDate endDate = LocalDate.parse(period.getEnd().toString(), DateTimeFormatter.BASIC_ISO_DATE);
+                    start = startDate.atStartOfDay(userZone);
+                    end = endDate.atStartOfDay(userZone);
+                } else {
+                    start = period.getStart().toInstant().atZone(userZone);
+                    end = period.getEnd().toInstant().atZone(userZone);
+                }
+                events.add(new CalendarEvent(start, end));
+            }
+        }
+        return events;
     }
 }
