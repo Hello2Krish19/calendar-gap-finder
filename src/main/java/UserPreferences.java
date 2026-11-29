@@ -1,15 +1,23 @@
+import com.google.gson.Gson;
+import com.google.gson.GsonBuilder;
+
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.time.Duration;
 import java.time.LocalTime;
 import java.time.ZoneId;
+import java.util.Optional;
 
 public class UserPreferences {
+
+    private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
 
     private String wakeUpTime;
     private String bedtime;
     private String timezone;
     private String icsUrl;
 
-    // Transient so Gson won't serialize a one-off session duration into preferences.json later
     private transient int desiredDurationMinutes;
 
     public UserPreferences(String wakeUpTime, String bedtime, String timezone, String icsUrl) {
@@ -17,6 +25,22 @@ public class UserPreferences {
         this.bedtime = bedtime;
         this.timezone = timezone;
         this.icsUrl = icsUrl;
+    }
+
+    public static Optional<UserPreferences> loadFromFile(Path filePath) {
+        if (!Files.exists(filePath)) {
+            return Optional.empty();
+        }
+        try {
+            String json = Files.readString(filePath);
+            return Optional.ofNullable(GSON.fromJson(json, UserPreferences.class));
+        } catch (Exception e) {
+            return Optional.empty();
+        }
+    }
+
+    public void saveToFile(Path filePath) throws IOException {
+        Files.writeString(filePath, GSON.toJson(this));
     }
 
     public String getWakeUpTime() { 
