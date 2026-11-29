@@ -26,10 +26,15 @@ public class Main {
 
         UserPreferences prefs = loadOrCreatePreferences(scanner);
 
+        int mode = promptSearchMode(scanner);
+        int durationMinutes = promptPositiveInt(scanner, "Enter desired uninterrupted duration in minutes: ");
+        prefs.setDesiredDurationMinutes(durationMinutes);
+
         int durationMinutes = promptPositiveInt(scanner, "Enter desired uninterrupted duration in minutes: ");
         prefs.setDesiredDurationMinutes(durationMinutes);
 
         System.out.println("\nFetching live calendar events...");
+
         try {
             ZonedDateTime now = ZonedDateTime.now(prefs.getZoneId());
             ZonedDateTime windowEnd = now.plusDays(DEFAULT_SEARCH_DAYS + 1);
@@ -38,16 +43,23 @@ public class Main {
             List<CalendarEvent> events = client.fetchEvents(prefs.getIcsUrl(), now, windowEnd, prefs.getZoneId());
 
             AvailabilityFinder finder = new AvailabilityFinder();
-            Optional<TimeSlot> earliest = finder.findEarliestSlot(events, prefs, now, DEFAULT_SEARCH_DAYS);
 
-            if (earliest.isPresent()) {
-                TimeSlot slot = earliest.get();
-                System.out.println("\nEarliest available slot (" + durationMinutes + "+ mins):");
-                System.out.println(slot.getStart().format(DATE_HEADER_FORMAT) + ": " + slot.formatReadable());
+            if (mode == 1) {
+                Optional<TimeSlot> earliest = finder.findEarliestSlot(events, prefs, now, DEFAULT_SEARCH_DAYS);
+                if (earliest.isPresent()) {
+                    TimeSlot slot = earliest.get();
+                    System.out.println("\nEarliest available slot (" + durationMinutes + "+ mins):");
+                    System.out.println(slot.getStart().format(DATE_HEADER_FORMAT) + ": " + slot.formatReadable());
+                } else {
+                    System.out.println("\nNo uninterrupted slot of " + durationMinutes + " minutes found in the next "
+                            + DEFAULT_SEARCH_DAYS + " days.");
+                }
             } else {
-                System.out.println("\nNo uninterrupted slot of " + durationMinutes + " minutes found in the next "
-                        + DEFAULT_SEARCH_DAYS + " days.");
+                List<TimeSlot> allSlots = finder.findAllSlotsInRange(events, prefs, now, DEFAULT_SEARCH_DAYS);
+                System.out.println("\nFound " + allSlots.size() + " available windows ("
+                        + durationMinutes + "+ mins) over the next " + DEFAULT_SEARCH_DAYS + " days.");
             }
+
         } catch (IOException e) {
             System.err.println("\nNetwork error: Unable to reach your Google Calendar .ics URL. Check your internet connection and URL.");
         } catch (ParserException e) {
@@ -146,4 +158,18 @@ public class Main {
             System.out.println("Please enter a positive whole number of minutes (for example, 60 or 90).");
         }
     }
+
+    private static int promptSearchMode(Scanner scanner) {
+     while (true) {
+         System.out.println("\nSelect search mode:");
+         System.out.println("1) Find earliest available slot");
+         System.out.println("2) Find all open windows (next 14 days)");
+         System.out.print("Choice: ");
+         String input = scanner.nextLine().trim();
+         if (input.equals("1") || input.equals("2")) {
+             return Integer.parseInt(input);
+         }
+         System.out.println("Invalid choice. Please enter 1 or 2.");
+     }
+ }
 }
