@@ -1,7 +1,6 @@
 target/
-*.class
-.idea/
+preferences.json
 .vscode/
-.env
-credentials.json
-token.json
+.idea/
+*.iml
+.DS_Store
