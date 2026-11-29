@@ -10,6 +10,33 @@ import java.util.Optional;
 
 public class AvailabilityFinder {
 
+    // Collects all uninterrupted free TimeSlots across a multi-day window
+    public List<TimeSlot> findAllSlotsInRange(
+            List<CalendarEvent> events,
+            UserPreferences prefs,
+            ZonedDateTime now,
+            int numDays) {
+
+        ZoneId zone = prefs.getZoneId();
+        LocalTime wakeUp = prefs.getWakeUpLocalTime();
+        LocalTime bedtime = prefs.getBedtimeLocalTime();
+        Duration required = prefs.getDesiredDuration();
+
+        List<CalendarEvent> sortedEvents = new ArrayList<>(events);
+        Collections.sort(sortedEvents);
+
+        LocalDate startDate = now.withZoneSameInstant(zone).toLocalDate();
+        List<TimeSlot> allSlots = new ArrayList<>();
+
+        for (int dayOffset = 0; dayOffset < numDays; dayOffset++) {
+            LocalDate currentDate = startDate.plusDays(dayOffset);
+            allSlots.addAll(findOpenSlotsForDay(
+                    sortedEvents, currentDate, wakeUp, bedtime, zone, now, required
+            ));
+        }
+        return allSlots;
+    }
+
 
     //Loop through multiple days
     public Optional<TimeSlot> findEarliestSlot(
