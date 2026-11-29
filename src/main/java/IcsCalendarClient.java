@@ -5,23 +5,20 @@ import net.fortuna.ical4j.model.Component;
 import net.fortuna.ical4j.model.DateTime;
 import net.fortuna.ical4j.model.Period;
 import net.fortuna.ical4j.model.PeriodList;
+import net.fortuna.ical4j.model.component.CalendarComponent;
 import net.fortuna.ical4j.model.component.VEvent;
 
 import java.io.IOException;
 import java.io.StringReader;
-
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
-
 import java.time.Duration;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.time.ZonedDateTime;
 import java.time.format.DateTimeFormatter;
-
-
 import java.util.ArrayList;
 import java.util.Date;
 import java.util.List;
@@ -51,14 +48,12 @@ public class IcsCalendarClient {
         return response.body();
     }
 
-    //Returns a list of all events in the user's calendar as CalendarEvent objects
     public List<CalendarEvent> fetchEvents(String icsUrl, ZonedDateTime windowStart, ZonedDateTime windowEnd, ZoneId userZone)
             throws IOException, ParserException, InterruptedException {
         String rawIcs = fetchRawIcs(icsUrl);
         return parseEvents(rawIcs, windowStart, windowEnd, userZone);
     }
 
-    //Parses the user's calendar into a list of CalendarEvent objects
     public List<CalendarEvent> parseEvents(String rawIcs, ZonedDateTime windowStart, ZonedDateTime windowEnd, ZoneId userZone)
             throws IOException, ParserException {
         // Google Calendar .ics feeds include non-standard metadata properties; relaxed parsing prevents false errors
@@ -73,7 +68,11 @@ public class IcsCalendarClient {
         );
 
         List<CalendarEvent> events = new ArrayList<>();
-        for (VEvent event : calendar.getComponents(Component.VEVENT)) {
+        for (CalendarComponent component : calendar.getComponents(Component.VEVENT)) {
+            if (!(component instanceof VEvent)) {
+                continue;
+            }
+            VEvent event = (VEvent) component;
             if (event.getStartDate() == null) {
                 continue;
             }
@@ -85,8 +84,10 @@ public class IcsCalendarClient {
                 ZonedDateTime start;
                 ZonedDateTime end;
                 if (isAllDay) {
-                    LocalDate startDate = LocalDate.parse(period.getStart().toString(), DateTimeFormatter.BASIC_ISO_DATE);
-                    LocalDate endDate = LocalDate.parse(period.getEnd().toString(), DateTimeFormatter.BASIC_ISO_DATE);
+                    LocalDate startDate = LocalDate.parse(
+                            period.getStart().toString().substring(0, 8), DateTimeFormatter.BASIC_ISO_DATE);
+                    LocalDate endDate = LocalDate.parse(
+                            period.getEnd().toString().substring(0, 8), DateTimeFormatter.BASIC_ISO_DATE);
                     start = startDate.atStartOfDay(userZone);
                     end = endDate.atStartOfDay(userZone);
                 } else {
