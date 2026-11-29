@@ -9,7 +9,6 @@ import java.time.ZoneId;
 import java.time.ZonedDateTime;
 import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
-import java.time.zone.ZoneRulesException;
 import java.util.List;
 import java.util.Optional;
 import java.util.Scanner;
@@ -19,6 +18,7 @@ public class Main {
     private static final Path PREFS_PATH = Path.of("preferences.json");
     private static final int DEFAULT_SEARCH_DAYS = 14;
     private static final DateTimeFormatter DATE_HEADER_FORMAT = DateTimeFormatter.ofPattern("EEE, MMM dd, yyyy");
+    private static final DateTimeFormatter FLEXIBLE_TIME = DateTimeFormatter.ofPattern("H:mm");
 
     public static void main(String[] args) {
         Scanner scanner = new Scanner(System.in);
@@ -95,7 +95,7 @@ public class Main {
             System.out.print(prompt);
             String input = scanner.nextLine().trim();
             try {
-                LocalTime.parse(input);
+                LocalTime.parse(input, FLEXIBLE_TIME);
                 return input;
             } catch (DateTimeParseException e) {
                 System.out.println("Invalid time format. Please use 24-hour HH:mm (for example, 08:30 or 22:30).");
@@ -110,7 +110,7 @@ public class Main {
             try {
                 ZoneId.of(input);
                 return input;
-            } catch (ZoneRulesException | DateTimeException e) {
+            } catch (DateTimeException e) {
                 System.out.println("Invalid timezone ID. Try an IANA zone like America/Indiana/Indianapolis or America/New_York.");
             }
         }

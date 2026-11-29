@@ -2,6 +2,7 @@ import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 
 import java.io.IOException;
+import java.net.URI;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
@@ -35,7 +36,8 @@ public class UserPreferences {
         }
         try {
             String json = Files.readString(filePath);
-            return Optional.ofNullable(GSON.fromJson(json, UserPreferences.class));
+            return Optional.ofNullable(GSON.fromJson(json, UserPreferences.class))
+                    .filter(UserPreferences::isValid);
         } catch (Exception e) {
             return Optional.empty();
         }
@@ -45,8 +47,19 @@ public class UserPreferences {
         Files.writeString(filePath, GSON.toJson(this));
     }
 
-    public String getWakeUpTime() { 
-        return wakeUpTime; 
+    public boolean isValid() {
+        if (wakeUpTime == null || bedtime == null || timezone == null || icsUrl == null) {
+            return false;
+        }
+        try {
+            LocalTime.parse(wakeUpTime, FLEXIBLE_TIME);
+            LocalTime.parse(bedtime, FLEXIBLE_TIME);
+            ZoneId.of(timezone);
+            URI uri = URI.create(icsUrl);
+            return uri.getScheme() != null && (uri.getScheme().equals("http") || uri.getScheme().equals("https"));
+        } catch (Exception e) {
+            return false;
+        }
     }
 
     public String getBedtime() { 
