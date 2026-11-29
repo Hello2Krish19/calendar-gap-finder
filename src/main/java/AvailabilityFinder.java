@@ -4,9 +4,41 @@ import java.time.LocalTime;
 import java.time.ZoneId;
 import java.time.ZonedDateTime;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
+import java.util.Optional;
 
 public class AvailabilityFinder {
+
+
+    //Loop through multiple days
+    public Optional<TimeSlot> findEarliestSlot(
+            List<CalendarEvent> events,
+            UserPreferences prefs,
+            ZonedDateTime now,
+            int maxDaysToSearch) {
+
+        ZoneId zone = prefs.getZoneId();
+        LocalTime wakeUp = prefs.getWakeUpLocalTime();
+        LocalTime bedtime = prefs.getBedtimeLocalTime();
+        Duration required = prefs.getDesiredDuration();
+
+        List<CalendarEvent> sortedEvents = new ArrayList<>(events);
+        Collections.sort(sortedEvents);
+
+        LocalDate startDate = now.withZoneSameInstant(zone).toLocalDate();
+
+        for (int dayOffset = 0; dayOffset < maxDaysToSearch; dayOffset++) {
+            LocalDate currentDate = startDate.plusDays(dayOffset);
+            List<TimeSlot> dailySlots = findOpenSlotsForDay(
+                    sortedEvents, currentDate, wakeUp, bedtime, zone, now, required
+            );
+            if (!dailySlots.isEmpty()) {
+                return Optional.of(dailySlots.get(0));
+            }
+        }
+        return Optional.empty();
+    }
 
     /**
      * Sweeps a cursor across one day's [wakeUp, bedtime] window to find all gaps >= required duration.
