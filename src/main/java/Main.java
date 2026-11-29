@@ -1,17 +1,22 @@
+import net.fortuna.ical4j.data.ParserException;
+
 import java.io.IOException;
+import java.net.URI;
 import java.nio.file.Path;
+import java.time.DateTimeException;
+import java.time.LocalTime;
+import java.time.ZoneId;
 import java.time.ZonedDateTime;
 import java.time.format.DateTimeFormatter;
+import java.time.format.DateTimeParseException;
+import java.time.zone.ZoneRulesException;
 import java.util.List;
 import java.util.Optional;
 import java.util.Scanner;
 
 public class Main {
 
-    // Stored locally and excluded via .gitignore so personal .ics URLs are never committed
     private static final Path PREFS_PATH = Path.of("preferences.json");
-
-    
     private static final int DEFAULT_SEARCH_DAYS = 14;
     private static final DateTimeFormatter DATE_HEADER_FORMAT = DateTimeFormatter.ofPattern("EEE, MMM dd, yyyy");
 
@@ -21,14 +26,12 @@ public class Main {
 
         UserPreferences prefs = loadOrCreatePreferences(scanner);
 
-        System.out.print("Enter desired uninterrupted duration in minutes: ");
-        int durationMinutes = Integer.parseInt(scanner.nextLine().trim());
+        int durationMinutes = promptPositiveInt(scanner, "Enter desired uninterrupted duration in minutes: ");
         prefs.setDesiredDurationMinutes(durationMinutes);
 
         System.out.println("\nFetching live calendar events...");
         try {
             ZonedDateTime now = ZonedDateTime.now(prefs.getZoneId());
-            // Fetch one extra day beyond the search window to cover bedtimes that roll past midnight
             ZonedDateTime windowEnd = now.plusDays(DEFAULT_SEARCH_DAYS + 1);
 
             IcsCalendarClient client = new IcsCalendarClient();
@@ -45,8 +48,13 @@ public class Main {
                 System.out.println("\nNo uninterrupted slot of " + durationMinutes + " minutes found in the next "
                         + DEFAULT_SEARCH_DAYS + " days.");
             }
-        } catch (Exception e) {
-            System.err.println("Error retrieving calendar availability: " + e.getMessage());
+        } catch (IOException e) {
+            System.err.println("\nNetwork error: Unable to reach your Google Calendar .ics URL. Check your internet connection and URL.");
+        } catch (ParserException e) {
+            System.err.println("\nCalendar format error: The provided URL did not return a valid .ics calendar feed.");
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            System.err.println("\nRequest was interrupted.");
         }
     }
 
@@ -61,7 +69,7 @@ public class Main {
                 return loaded;
             }
         } else {
-            System.out.println("No preferences.json found. Let's set up your profile:");
+            System.out.println("No valid preferences.json found. Let's set up your profile:");
         }
 
         UserPreferences created = promptNewPreferences(scanner);
@@ -75,18 +83,67 @@ public class Main {
     }
 
     private static UserPreferences promptNewPreferences(Scanner scanner) {
-        System.out.print("Enter wake-up time (HH:mm, e.g., 08:30): ");
-        String wakeUp = scanner.nextLine().trim();
-
-        System.out.print("Enter bedtime (HH:mm, e.g., 22:30): ");
-        String bedtime = scanner.nextLine().trim();
-
-        System.out.print("Enter timezone (e.g., America/Indiana/Indianapolis): ");
-        String timezone = scanner.nextLine().trim();
-
-        System.out.print("Paste your Google Calendar .ics URL: ");
-        String icsUrl = scanner.nextLine().trim();
-
+        String wakeUp = promptValidTime(scanner, "Enter wake-up time (HH:mm, e.g., 08:30): ");
+        String bedtime = promptValidTime(scanner, "Enter bedtime (HH:mm, e.g., 22:30): ");
+        String timezone = promptValidTimezone(scanner, "Enter timezone (e.g., America/Indiana/Indianapolis): ");
+        String icsUrl = promptValidUrl(scanner, "Paste your Google Calendar .ics URL: ");
         return new UserPreferences(wakeUp, bedtime, timezone, icsUrl);
+    }
+
+    private static String promptValidTime(Scanner scanner, String prompt) {
+        while (true) {
+            System.out.print(prompt);
+            String input = scanner.nextLine().trim();
+            try {
+                LocalTime.parse(input);
+                return input;
+            } catch (DateTimeParseException e) {
+                System.out.println("Invalid time format. Please use 24-hour HH:mm (for example, 08:30 or 22:30).");
+            }
+        }
+    }
+
+    private static String promptValidTimezone(Scanner scanner, String prompt) {
+        while (true) {
+            System.out.print(prompt);
+            String input = scanner.nextLine().trim();
+            try {
+                ZoneId.of(input);
+                return input;
+            } catch (ZoneRulesException | DateTimeException e) {
+                System.out.println("Invalid timezone ID. Try an IANA zone like America/Indiana/Indianapolis or America/New_York.");
+            }
+        }
+    }
+
+    private static String promptValidUrl(Scanner scanner, String prompt) {
+        while (true) {
+            System.out.print(prompt);
+            String input = scanner.nextLine().trim();
+            try {
+                URI uri = URI.create(input);
+                if (uri.getScheme() != null && (uri.getScheme().equals("http") || uri.getScheme().equals("https"))
+                        && uri.getHost() != null) {
+                    return input;
+                }
+            } catch (IllegalArgumentException ignored) {
+            }
+            System.out.println("Invalid URL. Please paste the full http:// or https:// .ics link from Google Calendar.");
+        }
+    }
+
+    private static int promptPositiveInt(Scanner scanner, String prompt) {
+        while (true) {
+            System.out.print(prompt);
+            String input = scanner.nextLine().trim();
+            try {
+                int value = Integer.parseInt(input);
+                if (value > 0) {
+                    return value;
+                }
+            } catch (NumberFormatException ignored) {
+            }
+            System.out.println("Please enter a positive whole number of minutes (for example, 60 or 90).");
+        }
     }
 }
