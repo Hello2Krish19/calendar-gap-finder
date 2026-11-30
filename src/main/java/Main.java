@@ -52,8 +52,7 @@ public class Main {
                 }
             } else {
                 List<TimeSlot> allSlots = finder.findAllSlotsInRange(events, prefs, now, DEFAULT_SEARCH_DAYS);
-                System.out.println("\nFound " + allSlots.size() + " available windows ("
-                        + durationMinutes + "+ mins) over the next " + DEFAULT_SEARCH_DAYS + " days.");
+                 printAllSlotsGroupedByDate(allSlots, durationMinutes);
             }
         } catch (IOException e) {
             System.err.println("\nNetwork error: Unable to reach your Google Calendar .ics URL. Check your internet connection and URL.");
@@ -165,6 +164,24 @@ public class Main {
             } catch (NumberFormatException ignored) {
             }
             System.out.println("Please enter a positive whole number of minutes (for example, 60 or 90).");
+        }
+    }
+
+    private static void printAllSlotsGroupedByDate(List<TimeSlot> allSlots, int durationMinutes) {
+        if (allSlots.isEmpty()) {
+            System.out.println("\nNo uninterrupted slots of " + durationMinutes + " minutes found in the next 14 days.");
+            return;
+        }
+
+        System.out.println("\nAll available slots (" + durationMinutes + "+ mins):");
+        LocalDate currentPrintDate = null;
+        for (TimeSlot slot : allSlots) {
+            LocalDate slotDate = slot.getStart().toLocalDate();
+            if (!slotDate.equals(currentPrintDate)) {
+                currentPrintDate = slotDate;
+                System.out.println("\n" + slotDate.format(DATE_HEADER_FORMAT) + ":");
+            }
+            System.out.println("  " + slot.formatReadable());
         }
     }
 }

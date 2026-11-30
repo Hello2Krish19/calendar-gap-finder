@@ -62,6 +62,10 @@ public class UserPreferences {
         }
     }
 
+    public String getWakeUpTime() { 
+        return wakeUpTime; 
+    }
+
     public String getBedtime() { 
         return bedtime; 
     }
