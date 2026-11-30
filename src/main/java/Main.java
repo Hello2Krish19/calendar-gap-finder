@@ -123,6 +123,10 @@ public class Main {
         while (true) {
             System.out.print(prompt);
             String input = scanner.nextLine().trim();
+            if (!input.matches("^([01]?\\d|2[0-3]):[0-5]\\d$")) {
+                System.out.println("Invalid time format. Please use 24-hour HH:mm (for example, 08:30 or 22:30).");
+                continue;
+            }
             try {
                 LocalTime.parse(input, FLEXIBLE_TIME);
                 return input;
