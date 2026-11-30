@@ -13,6 +13,8 @@ import java.util.List;
 import java.util.Optional;
 import java.util.Scanner;
 
+import java.time.LocalDate;
+
 public class Main {
 
     private static final Path PREFS_PATH = Path.of("preferences.json");
@@ -26,6 +28,7 @@ public class Main {
 
         UserPreferences prefs = loadOrCreatePreferences(scanner);
 
+        int mode = promptSearchMode(scanner);
         int durationMinutes = promptPositiveInt(scanner, "Enter desired uninterrupted duration in minutes: ");
         prefs.setDesiredDurationMinutes(durationMinutes);
 
@@ -38,15 +41,20 @@ public class Main {
             List<CalendarEvent> events = client.fetchEvents(prefs.getIcsUrl(), now, windowEnd, prefs.getZoneId());
 
             AvailabilityFinder finder = new AvailabilityFinder();
-            Optional<TimeSlot> earliest = finder.findEarliestSlot(events, prefs, now, DEFAULT_SEARCH_DAYS);
 
-            if (earliest.isPresent()) {
-                TimeSlot slot = earliest.get();
-                System.out.println("\nEarliest available slot (" + durationMinutes + "+ mins):");
-                System.out.println(slot.getStart().format(DATE_HEADER_FORMAT) + ": " + slot.formatReadable());
+            if (mode == 1) {
+                Optional<TimeSlot> earliest = finder.findEarliestSlot(events, prefs, now, DEFAULT_SEARCH_DAYS);
+                if (earliest.isPresent()) {
+                    TimeSlot slot = earliest.get();
+                    System.out.println("\nEarliest available slot (" + durationMinutes + "+ mins):");
+                    System.out.println(slot.getStart().format(DATE_HEADER_FORMAT) + ": " + slot.formatReadable());
+                } else {
+                    System.out.println("\nNo uninterrupted slot of " + durationMinutes + " minutes found in the next "
+                            + DEFAULT_SEARCH_DAYS + " days.");
+                }
             } else {
-                System.out.println("\nNo uninterrupted slot of " + durationMinutes + " minutes found in the next "
-                        + DEFAULT_SEARCH_DAYS + " days.");
+                List<TimeSlot> allSlots = finder.findAllSlotsInRange(events, prefs, now, DEFAULT_SEARCH_DAYS);
+                 printAllSlotsGroupedByDate(allSlots, durationMinutes);
             }
         } catch (IOException e) {
             System.err.println("\nNetwork error: Unable to reach your Google Calendar .ics URL. Check your internet connection and URL.");
@@ -55,6 +63,20 @@ public class Main {
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
             System.err.println("\nRequest was interrupted.");
+        }
+    }
+
+    private static int promptSearchMode(Scanner scanner) {
+        while (true) {
+            System.out.println("\nSelect search mode:");
+            System.out.println("1) Find earliest available slot");
+            System.out.println("2) Find all open windows (next 14 days)");
+            System.out.print("Choice: ");
+            String input = scanner.nextLine().trim();
+            if (input.equals("1") || input.equals("2")) {
+                return Integer.parseInt(input);
+            }
+            System.out.println("Invalid choice. Please enter 1 or 2.");
         }
     }
 
@@ -144,6 +166,24 @@ public class Main {
             } catch (NumberFormatException ignored) {
             }
             System.out.println("Please enter a positive whole number of minutes (for example, 60 or 90).");
+        }
+    }
+
+    private static void printAllSlotsGroupedByDate(List<TimeSlot> allSlots, int durationMinutes) {
+        if (allSlots.isEmpty()) {
+            System.out.println("\nNo uninterrupted slots of " + durationMinutes + " minutes found in the next 14 days.");
+            return;
+        }
+
+        System.out.println("\nAll available slots (" + durationMinutes + "+ mins):");
+        LocalDate currentPrintDate = null;
+        for (TimeSlot slot : allSlots) {
+            LocalDate slotDate = slot.getStart().toLocalDate();
+            if (!slotDate.equals(currentPrintDate)) {
+                currentPrintDate = slotDate;
+                System.out.println("\n" + slotDate.format(DATE_HEADER_FORMAT) + ":");
+            }
+            System.out.println("  " + slot.formatReadable());
         }
     }
 }
