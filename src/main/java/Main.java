@@ -55,9 +55,9 @@ public class Main {
                             + DEFAULT_SEARCH_DAYS + " days.");
                 }
             } else {
-                List<TimeSlot> allSlots = finder.findAllSlotsInRange(events, prefs, now, DEFAULT_SEARCH_DAYS);
-                System.out.println("\nFound " + allSlots.size() + " available windows ("
-                        + durationMinutes + "+ mins) over the next " + DEFAULT_SEARCH_DAYS + " days.");
+               } else {
+             List<TimeSlot> allSlots = finder.findAllSlotsInRange(events, prefs, now, DEFAULT_SEARCH_DAYS);
+             printAllSlotsGroupedByDate(allSlots, durationMinutes);
             }
 
         } catch (IOException e) {
@@ -160,16 +160,38 @@ public class Main {
     }
 
     private static int promptSearchMode(Scanner scanner) {
-     while (true) {
-         System.out.println("\nSelect search mode:");
-         System.out.println("1) Find earliest available slot");
-         System.out.println("2) Find all open windows (next 14 days)");
-         System.out.print("Choice: ");
-         String input = scanner.nextLine().trim();
-         if (input.equals("1") || input.equals("2")) {
-             return Integer.parseInt(input);
-         }
-         System.out.println("Invalid choice. Please enter 1 or 2.");
-     }
- }
+        while (true) {
+            System.out.println("\nSelect search mode:");
+            System.out.println("1) Find earliest available slot");
+            System.out.println("2) Find all open windows (next 14 days)");
+            System.out.print("Choice: ");
+            String input = scanner.nextLine().trim();
+            if (input.equals("1") || input.equals("2")) {
+                return Integer.parseInt(input);
+            }
+            System.out.println("Invalid choice. Please enter 1 or 2.");
+        }
+    }
+
+
+    private static void printAllSlotsGroupedByDate(List<TimeSlot> allSlots, int durationMinutes) {
+        if (allSlots.isEmpty()) {
+            System.out.println("\nNo uninterrupted slots of " + durationMinutes + " minutes found in the next "
+                    + DEFAULT_SEARCH_DAYS + " days.");
+            return;
+        }
+
+        System.out.println("\nFound " + allSlots.size() + " available windows ("
+                + durationMinutes + "+ mins) over the next " + DEFAULT_SEARCH_DAYS + " days:");
+
+        String currentDayHeader = "";
+        for (TimeSlot slot : allSlots) {
+            String dayHeader = slot.getStart().format(DATE_HEADER_FORMAT);
+            if (!dayHeader.equals(currentDayHeader)) {
+                currentDayHeader = dayHeader;
+                System.out.println("\n" + currentDayHeader + ":");
+            }
+            System.out.println("  - " + slot.formatReadable());
+        }
+    }
 }
