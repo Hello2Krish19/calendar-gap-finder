@@ -30,11 +30,7 @@ public class Main {
         int durationMinutes = promptPositiveInt(scanner, "Enter desired uninterrupted duration in minutes: ");
         prefs.setDesiredDurationMinutes(durationMinutes);
 
-        int durationMinutes = promptPositiveInt(scanner, "Enter desired uninterrupted duration in minutes: ");
-        prefs.setDesiredDurationMinutes(durationMinutes);
-
         System.out.println("\nFetching live calendar events...");
-
         try {
             ZonedDateTime now = ZonedDateTime.now(prefs.getZoneId());
             ZonedDateTime windowEnd = now.plusDays(DEFAULT_SEARCH_DAYS + 1);
@@ -55,10 +51,10 @@ public class Main {
                             + DEFAULT_SEARCH_DAYS + " days.");
                 }
             } else {
-             List<TimeSlot> allSlots = finder.findAllSlotsInRange(events, prefs, now, DEFAULT_SEARCH_DAYS);
-             printAllSlotsGroupedByDate(allSlots, durationMinutes);
+                List<TimeSlot> allSlots = finder.findAllSlotsInRange(events, prefs, now, DEFAULT_SEARCH_DAYS);
+                System.out.println("\nFound " + allSlots.size() + " available windows ("
+                        + durationMinutes + "+ mins) over the next " + DEFAULT_SEARCH_DAYS + " days.");
             }
-
         } catch (IOException e) {
             System.err.println("\nNetwork error: Unable to reach your Google Calendar .ics URL. Check your internet connection and URL.");
         } catch (ParserException e) {
@@ -66,6 +62,20 @@ public class Main {
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
             System.err.println("\nRequest was interrupted.");
+        }
+    }
+
+    private static int promptSearchMode(Scanner scanner) {
+        while (true) {
+            System.out.println("\nSelect search mode:");
+            System.out.println("1) Find earliest available slot");
+            System.out.println("2) Find all open windows (next 14 days)");
+            System.out.print("Choice: ");
+            String input = scanner.nextLine().trim();
+            if (input.equals("1") || input.equals("2")) {
+                return Integer.parseInt(input);
+            }
+            System.out.println("Invalid choice. Please enter 1 or 2.");
         }
     }
 
@@ -155,42 +165,6 @@ public class Main {
             } catch (NumberFormatException ignored) {
             }
             System.out.println("Please enter a positive whole number of minutes (for example, 60 or 90).");
-        }
-    }
-
-    private static int promptSearchMode(Scanner scanner) {
-        while (true) {
-            System.out.println("\nSelect search mode:");
-            System.out.println("1) Find earliest available slot");
-            System.out.println("2) Find all open windows (next 14 days)");
-            System.out.print("Choice: ");
-            String input = scanner.nextLine().trim();
-            if (input.equals("1") || input.equals("2")) {
-                return Integer.parseInt(input);
-            }
-            System.out.println("Invalid choice. Please enter 1 or 2.");
-        }
-    }
-
-
-    private static void printAllSlotsGroupedByDate(List<TimeSlot> allSlots, int durationMinutes) {
-        if (allSlots.isEmpty()) {
-            System.out.println("\nNo uninterrupted slots of " + durationMinutes + " minutes found in the next "
-                    + DEFAULT_SEARCH_DAYS + " days.");
-            return;
-        }
-
-        System.out.println("\nFound " + allSlots.size() + " available windows ("
-                + durationMinutes + "+ mins) over the next " + DEFAULT_SEARCH_DAYS + " days:");
-
-        String currentDayHeader = "";
-        for (TimeSlot slot : allSlots) {
-            String dayHeader = slot.getStart().format(DATE_HEADER_FORMAT);
-            if (!dayHeader.equals(currentDayHeader)) {
-                currentDayHeader = dayHeader;
-                System.out.println("\n" + currentDayHeader + ":");
-            }
-            System.out.println("  - " + slot.formatReadable());
         }
     }
 }
