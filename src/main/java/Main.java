@@ -55,7 +55,6 @@ public class Main {
                             + DEFAULT_SEARCH_DAYS + " days.");
                 }
             } else {
-               } else {
              List<TimeSlot> allSlots = finder.findAllSlotsInRange(events, prefs, now, DEFAULT_SEARCH_DAYS);
              printAllSlotsGroupedByDate(allSlots, durationMinutes);
             }
