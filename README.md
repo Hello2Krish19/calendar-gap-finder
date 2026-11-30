@@ -39,9 +39,9 @@ On first launch, `Main.java` prompts you for your wake-up time, bedtime, timezon
         - For the purposes of this project, I recommend you copy this link.
    - **Public address in iCal format:** Works only if you make the calendar public under **Access permissions for events**.
 
-### 2. Clone and Run
+### 2. Clone and Run (Linux instructions)
 ```bash
-git clone [https://github.com/Hello2Krish19/calendar-gap-finder.git](https://github.com/Hello2Krish19/calendar-gap-finder.git)
+git clone https://github.com/Hello2Krish19/calendar-gap-finder.git
 cd calendar-gap-finder
 mvn clean compile exec:java -Dexec.mainClass="Main"
 ```
