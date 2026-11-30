@@ -1,5 +1,6 @@
 import java.time.ZonedDateTime;
 
+//Helper class to represent a single calendar event with start and end times
 public class CalendarEvent implements Comparable<CalendarEvent> {
 
     private final ZonedDateTime start;

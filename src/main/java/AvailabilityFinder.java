@@ -8,6 +8,8 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Optional;
 
+
+//Actual core logic: Finds the available timeslots in the user's calendar
 public class AvailabilityFinder {
 
     // Collects all uninterrupted free TimeSlots across a multi-day window
@@ -38,7 +40,7 @@ public class AvailabilityFinder {
     }
 
 
-    //Loop through multiple days
+    //Loop through multiple days by just calling the single-day slot finder repeatedly
     public Optional<TimeSlot> findEarliestSlot(
             List<CalendarEvent> events,
             UserPreferences prefs,
@@ -67,9 +69,7 @@ public class AvailabilityFinder {
         return Optional.empty();
     }
 
-    /**
-     * Sweeps a cursor across one day's [wakeUp, bedtime] window to find all gaps >= required duration.
-     */
+    //Sweeps a cursor across one window to find all gaps >= required duration
     private List<TimeSlot> findOpenSlotsForDay(
             List<CalendarEvent> sortedEvents,
             LocalDate date,
@@ -93,6 +93,7 @@ public class AvailabilityFinder {
 
         List<TimeSlot> freeSlots = new ArrayList<>();
 
+        //Main logic: iterate across the day, compare gaps, and add any gaps that are long enough to the freeSlots list
         for (CalendarEvent event : sortedEvents) {
             if (!event.getEnd().isAfter(cursor)) {
                 continue;

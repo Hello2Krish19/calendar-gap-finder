@@ -36,6 +36,7 @@ public class Main {
         try {
             ZonedDateTime now = ZonedDateTime.now(prefs.getZoneId());
             ZonedDateTime windowEnd = now.plusDays(DEFAULT_SEARCH_DAYS + 1);
+            //+1 day to capture events that start on the last day of the search window
 
             IcsCalendarClient client = new IcsCalendarClient();
             List<CalendarEvent> events = client.fetchEvents(prefs.getIcsUrl(), now, windowEnd, prefs.getZoneId());
@@ -44,6 +45,8 @@ public class Main {
 
             if (mode == 1) {
                 Optional<TimeSlot> earliest = finder.findEarliestSlot(events, prefs, now, DEFAULT_SEARCH_DAYS);
+
+                //Earliest will simply be empty if no slow is found
                 if (earliest.isPresent()) {
                     TimeSlot slot = earliest.get();
                     System.out.println("\nEarliest available slot (" + durationMinutes + "+ mins):");
@@ -54,7 +57,9 @@ public class Main {
                 }
             } else {
                 List<TimeSlot> allSlots = finder.findAllSlotsInRange(events, prefs, now, DEFAULT_SEARCH_DAYS);
-                 printAllSlotsGroupedByDate(allSlots, durationMinutes);
+
+                //Printing is complex so worth just making a seperate method
+                printAllSlotsGroupedByDate(allSlots, durationMinutes);
             }
         } catch (IOException e) {
             System.err.println("\nNetwork error: Unable to reach your Google Calendar .ics URL. Check your internet connection and URL.");
@@ -65,6 +70,8 @@ public class Main {
             System.err.println("\nRequest was interrupted.");
         }
     }
+
+    //Various methods to prompt the user for input. Each infinitely loops until valid input is received, then returns the value.
 
     private static int promptSearchMode(Scanner scanner) {
         while (true) {

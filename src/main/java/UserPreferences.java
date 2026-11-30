@@ -11,6 +11,7 @@ import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.util.Optional;
 
+//Reads preferences from a JSON file and provides access to them in a structured way
 public class UserPreferences {
 
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
@@ -21,6 +22,7 @@ public class UserPreferences {
     private String timezone;
     private String icsUrl;
 
+    // Transient field because doesn't need to be saved to the json
     private transient int desiredDurationMinutes;
 
     public UserPreferences(String wakeUpTime, String bedtime, String timezone, String icsUrl) {
@@ -47,6 +49,7 @@ public class UserPreferences {
         Files.writeString(filePath, GSON.toJson(this));
     }
 
+    //check if a given UserPreferences object is valid (i.e., all fields are non-null and correctly formatted)
     public boolean isValid() {
         if (wakeUpTime == null || bedtime == null || timezone == null || icsUrl == null) {
             return false;

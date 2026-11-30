@@ -23,6 +23,7 @@ import java.util.ArrayList;
 import java.util.Date;
 import java.util.List;
 
+//Mainly just reads the ICS URL and parses the events into CalendarEvent objects, which are easier to work with
 public class IcsCalendarClient {
 
     private final HttpClient httpClient;
@@ -34,6 +35,7 @@ public class IcsCalendarClient {
                 .build();
     }
 
+    //Checks if the ICS URL is reachable and returns the raw ICS data as a string
     public String fetchRawIcs(String icsUrl) throws IOException, InterruptedException {
         HttpRequest request = HttpRequest.newBuilder()
                 .uri(URI.create(icsUrl))
@@ -48,15 +50,17 @@ public class IcsCalendarClient {
         return response.body();
     }
 
+    // Fetches and parses events from the ICS URL within the specified time window, returning a list of CalendarEvent objects
     public List<CalendarEvent> fetchEvents(String icsUrl, ZonedDateTime windowStart, ZonedDateTime windowEnd, ZoneId userZone)
             throws IOException, ParserException, InterruptedException {
         String rawIcs = fetchRawIcs(icsUrl);
         return parseEvents(rawIcs, windowStart, windowEnd, userZone);
     }
 
+    // Parses the raw ICS data and extracts events that fall within the specified time window, returning a list of CalendarEvent objects
     public List<CalendarEvent> parseEvents(String rawIcs, ZonedDateTime windowStart, ZonedDateTime windowEnd, ZoneId userZone)
             throws IOException, ParserException {
-        // Google Calendar .ics feeds include non-standard metadata properties; relaxed parsing prevents false errors
+        // Google Calendar .ics feeds might include non-standard metadata that causes errors and nothing to lose from relaxed parsing
         System.setProperty("ical4j.parsing.relaxed", "true");
 
         CalendarBuilder builder = new CalendarBuilder();
@@ -76,7 +80,7 @@ public class IcsCalendarClient {
             if (event.getStartDate() == null) {
                 continue;
             }
-            // All-day events lack a time-of-day component; anchor them to midnight in the user's timezone
+            // All-day events lack a time-of-day component; anchor them to midnight 
             boolean isAllDay = !(event.getStartDate().getDate() instanceof DateTime);
 
             PeriodList occurrences = event.calculateRecurrenceSet(searchWindow);
